@@ -24,15 +24,17 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px 16px 40px;
+      /* 左右の余白を半分くらいに縮小 */
+      padding: 16px 8px 36px;
     }
 
     .container {
-      max-width: 960px;
+      /* 横幅を広くして大きく見やすく */
+      max-width: 1280px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .header {
@@ -54,7 +56,8 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 20px;
+      /* 左右の余白を縮小 */
+      padding: 16px 12px;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
@@ -153,7 +156,7 @@
 
     .board-wrapper {
       overflow-x: auto;
-      padding: 22px 14px 16px;
+      padding: 20px 8px 14px;
       border-radius: 12px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -287,12 +290,18 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 10px;
     }
     .section-head h2 {
       font-size: 1.05rem;
       margin: 0;
+    }
+    .section-head-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .legend {
       font-size: 0.78rem;
@@ -301,7 +310,7 @@
 
     .history-wrap {
       overflow-x: auto;
-      max-height: 420px;
+      max-height: 460px;
       overflow-y: auto;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -504,7 +513,10 @@
     <div class="card">
       <div class="section-head">
         <h2>手順の履歴</h2>
-        <span class="legend">黒枠＝移動先 ／ 赤点線＝抜けた場所</span>
+        <div class="section-head-right">
+          <span class="legend">黒枠＝移動先 ／ 赤点線＝抜けた場所</span>
+          <button id="copyHistoryBtn" class="primary">📋 履歴をコピー（ドキュメント用）</button>
+        </div>
       </div>
       <div id="historyWrap" class="history-wrap"></div>
     </div>
@@ -787,6 +799,23 @@
       return lines.join("\n");
     }
 
+    async function copyTextWithFeedback(text, btnEl, defaultLabel) {
+      try {
+        await navigator.clipboard.writeText(text);
+        btnEl.textContent = "コピーしました！";
+        setTimeout(() => (btnEl.textContent = defaultLabel), 1600);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        btnEl.textContent = "コピーしました！";
+        setTimeout(() => (btnEl.textContent = defaultLabel), 1600);
+      }
+    }
+
     function renderHistory() {
       const wrap = $("historyWrap");
       wrap.innerHTML = "";
@@ -1026,15 +1055,12 @@
       document.documentElement.style.setProperty("--stone-size", `${e.target.value}px`);
     };
 
-    $("copySummaryBtn").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText($("summaryText").value);
-        $("copySummaryBtn").textContent = "コピーしました！";
-        setTimeout(() => ($("copySummaryBtn").textContent = "手順をコピー"), 1500);
-      } catch {
-        $("summaryText").select();
-        document.execCommand("copy");
-      }
+    $("copySummaryBtn").onclick = () => {
+      copyTextWithFeedback($("summaryText").value, $("copySummaryBtn"), "手順をコピー");
+    };
+
+    $("copyHistoryBtn").onclick = () => {
+      copyTextWithFeedback(buildSummary(), $("copyHistoryBtn"), "📋 履歴をコピー（ドキュメント用）");
     };
 
     $("saveBtn").onclick = () => {
