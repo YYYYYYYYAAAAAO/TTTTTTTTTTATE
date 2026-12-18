@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>テイトの飛び石 カスタム（色数・個数・縦履歴・厳密判定）</title>
+  <title>テイトの飛び石 カスタム</title>
   <style>
     :root {
-      --bg: #f6f7fb;
+      --bg: #f8fafc;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --danger: #dc2626;
@@ -24,75 +24,85 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 20px 16px 40px;
     }
 
     .container {
-      max-width: 1100px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    .header {
+      text-align: center;
+      margin-bottom: 4px;
     }
-
-    h1 {
-      font-size: 1.35rem;
+    .header h1 {
+      font-size: 1.5rem;
       margin: 0 0 6px;
+      letter-spacing: 0.02em;
     }
-    .subtitle {
+    .header p {
       font-size: 0.9rem;
       color: var(--muted);
       margin: 0;
     }
 
-    .controls-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin-top: 12px;
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
-    .control-group {
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+    .toolbar + .toolbar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .field {
       display: flex;
       align-items: center;
       gap: 6px;
-      background: #f9fafb;
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      color: #334155;
+      font-weight: 600;
     }
 
     select, input[type="number"], input[type="text"] {
-      padding: 5px 8px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
       font-size: 0.9rem;
       background: #fff;
+      color: var(--text);
     }
 
     button {
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
       background: #fff;
       color: var(--text);
       font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
-      transition: 0.15s;
+      transition: background 0.15s, transform 0.08s;
     }
-    button:hover:not(:disabled) { background: #f3f4f6; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:hover:not(:disabled) { background: #f1f5f9; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.primary {
       background: var(--primary);
       color: #fff;
@@ -105,9 +115,9 @@
       background: #fef2f2;
     }
     button.active {
-      background: #111827;
+      background: #0f172a;
       color: #fff;
-      border-color: #111827;
+      border-color: #0f172a;
     }
 
     .status-bar {
@@ -115,35 +125,44 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .moves-pill {
       font-size: 0.95rem;
+      font-weight: 700;
     }
     .badge {
       display: inline-block;
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
       background: #eff6ff;
       color: var(--primary);
       font-weight: 700;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      margin-left: 8px;
     }
     .badge.clear {
       background: #dcfce7;
       color: var(--success);
     }
+    .hint {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
 
     .board-wrapper {
       overflow-x: auto;
-      padding: 18px 10px 20px;
-      border: 1px solid var(--border);
+      padding: 22px 14px 16px;
       border-radius: 12px;
-      background: #fafbff;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      text-align: center;
     }
 
     .board {
       display: inline-flex;
-      gap: 6px;
+      gap: 8px;
       align-items: flex-end;
       min-height: calc(var(--stone-size) + 28px);
     }
@@ -152,14 +171,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       cursor: pointer;
       user-select: none;
     }
 
     .cell-index {
       font-size: 0.72rem;
-      color: var(--muted);
+      color: #94a3b8;
+      font-weight: 600;
     }
 
     .slot {
@@ -172,20 +192,19 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: calc(var(--stone-size) * 0.4);
+      font-size: calc(var(--stone-size) * 0.38);
       color: #fff;
-      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
     }
 
     .slot.stone {
-      border-style: solid;
-      border-color: rgba(0,0,0,0.18);
-      box-shadow: 0 3px 0 rgba(0,0,0,0.18);
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
     }
 
     .slot.selected {
-      transform: translateY(-8px);
-      outline: 3px solid #111827;
+      transform: translateY(-10px);
+      outline: 3px solid #0f172a;
       outline-offset: 2px;
     }
 
@@ -194,142 +213,56 @@
       background: #dbeafe;
     }
 
-    /* 色定義 */
-    .c-R { background: #ef4444; }
-    .c-B { background: #3b82f6; }
-    .c-Y { background: #eab308; color: #1f2937 !important; }
-    .c-G { background: #22c55e; }
-    .c-P { background: #a855f7; }
+    /* 石の色 */
+    .c-R { background: #ef4444; color: #fff; }
+    .c-B { background: #3b82f6; color: #fff; }
+    .c-Y { background: #facc15; color: #1e293b; }
+    .c-G { background: #22c55e; color: #fff; }
+    .c-P { background: #a855f7; color: #fff; }
 
-    /* 縦の履歴ログ */
-    .history-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: #fafbff;
-      padding: 10px;
-      max-height: 420px;
-      overflow-y: auto;
-    }
-
-    .history-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 8px;
-      border-bottom: 1px solid #e5e7eb;
-      white-space: nowrap;
-    }
-    .history-row:last-child {
-      border-bottom: none;
-    }
-    .history-row.current {
-      background: #eff6ff;
-      border-radius: 8px;
-    }
-    .history-label {
-      width: 68px;
-      flex-shrink: 0;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-    .history-stones {
-      display: inline-flex;
-      gap: 4px;
-      align-items: center;
-    }
-    .mini-slot {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 1px dashed #cbd5e1;
-      background: #f1f5f9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.68rem;
-      font-weight: 800;
-      color: #fff;
-    }
-    .mini-slot.stone {
-      border-style: solid;
-      border-color: rgba(0,0,0,0.18);
-    }
-    .mini-slot.moved-to {
-      outline: 2px solid #111827;
-      outline-offset: 1px;
-    }
-    .mini-slot.moved-from {
-      border: 1.5px dashed #ef4444;
-      background: #fee2e2;
-    }
-    .history-note {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-left: 8px;
-    }
-
+    /* 配置パレット */
     .palette {
       display: none;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      justify-content: center;
       margin-top: 12px;
-      padding: 10px;
-      background: #f9fafb;
-      border-radius: 10px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-radius: 12px;
       border: 1px dashed #cbd5e1;
     }
     .palette.show { display: flex; }
 
     .swatch {
-      width: 28px;
-      height: 28px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
       border-radius: 50%;
-      border: 2px solid #94a3b8;
+      border: 2px solid rgba(0,0,0,0.12);
+      font-size: 0.78rem;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
-      font-weight: bold;
-      color: #fff;
-      cursor: pointer;
     }
-    .swatch.empty { background: #f1f5f9; color: #475569; }
-    .swatch.active { outline: 3px solid #111827; outline-offset: 1px; }
+    .swatch.empty { background: #f1f5f9; color: #475569; border-color: #94a3b8; }
+    .swatch.active { outline: 3px solid #0f172a; outline-offset: 2px; }
 
-    .save-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .save-item {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #f9fafb;
-      font-size: 0.88rem;
-    }
-
+    /* 完成まとめ */
     .summary-box {
       display: none;
-      margin-top: 12px;
-      border: 2px solid #bbf7d0;
+      margin-top: 16px;
+      border: 2px solid #86efac;
       background: #f0fdf4;
       border-radius: 12px;
-      padding: 14px;
+      padding: 14px 16px;
     }
     .summary-box.show { display: block; }
     .summary-text {
       width: 100%;
-      height: 180px;
+      height: 160px;
       margin-top: 8px;
       padding: 10px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -339,41 +272,163 @@
       background: #fff;
       resize: vertical;
     }
+
+    /* 縦の履歴ログ（色付きで見やすく） */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: 1.05rem;
+      margin: 0;
+    }
+    .legend {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .history-wrap {
+      overflow-x: auto;
+      max-height: 420px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      padding: 8px;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .history-row + .history-row {
+      margin-top: 2px;
+      border-top: 1px solid #e2e8f0;
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+    }
+    .history-row.current {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+    }
+
+    .history-label {
+      width: 62px;
+      flex-shrink: 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .history-stones {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .mini-slot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px dashed #cbd5e1;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .mini-slot.stone {
+      border: 1.5px solid rgba(0,0,0,0.15);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.12);
+    }
+    .mini-slot.moved-to {
+      outline: 2.5px solid #0f172a;
+      outline-offset: 1px;
+    }
+    .mini-slot.moved-from {
+      border: 2px dashed #ef4444;
+      background: #fee2e2;
+    }
+
+    .history-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: 8px;
+      font-weight: 600;
+    }
+
+    /* 保存リスト */
+    .save-row-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .save-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .save-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 0.88rem;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="card">
+    <div class="header">
       <h1>テイトの飛び石 カスタム</h1>
-      <p class="subtitle">完成条件：同じ色同士がまとまり、<strong>すべての石の間にすきまがないこと</strong>（端の空きマスはOK）。</p>
+      <p>同じ色同士をまとめて、<strong>すべての石の間にすきまがない状態</strong>にすれば完成です。</p>
+    </div>
 
-      <div class="controls-grid">
-        <div class="control-group">
+    <!-- 操作パネル -->
+    <div class="card">
+      <div class="toolbar">
+        <div class="field">
           <label for="numColors">色の数</label>
           <select id="numColors">
-            <option value="2">2色 (赤・青)</option>
-            <option value="3" selected>3色 (赤・青・黄)</option>
-            <option value="4">4色 (赤・青・黄・緑)</option>
-            <option value="5">5色 (赤・青・黄・緑・紫)</option>
+            <option value="2">2色</option>
+            <option value="3" selected>3色</option>
+            <option value="4">4色</option>
+            <option value="5">5色</option>
           </select>
         </div>
 
-        <div class="control-group">
+        <div class="field">
           <label for="moveSize">動かす個数</label>
           <select id="moveSize">
-            <option value="1">1個ずつ</option>
+            <option value="1">1個</option>
             <option value="2" selected>2個ペア</option>
-            <option value="3">3個ずつ</option>
-            <option value="4">4個ずつ</option>
+            <option value="3">3個</option>
+            <option value="4">4個</option>
           </select>
         </div>
 
-        <div class="control-group">
-          <label for="nInput">n (各色の数)</label>
-          <input id="nInput" type="number" min="1" max="20" value="3" style="width:62px" />
+        <div class="field">
+          <label for="nInput">n</label>
+          <input id="nInput" type="number" min="1" max="20" value="3" style="width:64px" />
         </div>
 
-        <div class="control-group">
+        <div class="field">
           <label for="startPattern">初期配置</label>
           <select id="startPattern">
             <option value="interleaved" selected>交互</option>
@@ -384,31 +439,32 @@
         <button id="applyBtn" class="primary">盤面を作成</button>
       </div>
 
-      <div class="controls-grid">
+      <div class="toolbar">
         <button id="undoBtn">↩ 元に戻す</button>
         <button id="redoBtn">↪ やり直す</button>
         <button id="resetBtn">↺ 最初から</button>
         <button id="editModeBtn">✎ 配置モード</button>
 
-        <div class="control-group" style="margin-left:auto">
-          <label for="zoomRange">サイズ</label>
+        <div class="field" style="margin-left:8px">
+          <label for="zoomRange">石のサイズ</label>
           <input id="zoomRange" type="range" min="28" max="64" value="46" />
         </div>
       </div>
 
       <div id="palette" class="palette">
-        <span style="font-size:0.85rem;color:var(--muted)">置く色：</span>
+        <span style="font-size:0.84rem;color:var(--muted);font-weight:600">置く色：</span>
         <div id="paletteButtons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       </div>
     </div>
 
+    <!-- メイン盤面 -->
     <div class="card">
       <div class="status-bar">
-        <div>
-          手数：<strong id="moveCount">0</strong>手
-          <span id="statusBadge" class="badge" style="margin-left:8px">石を選んでください</span>
+        <div class="moves-pill">
+          手数：<span id="moveCount">0</span>手
+          <span id="statusBadge" class="badge">石を選んでください</span>
         </div>
-        <div id="hintText" style="font-size:0.85rem;color:var(--muted)"></div>
+        <div id="hintText" class="hint"></div>
       </div>
 
       <div class="board-wrapper">
@@ -424,19 +480,23 @@
       </div>
     </div>
 
+    <!-- 縦の色付き履歴 -->
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-        <h2 style="font-size:1.05rem;margin:0">手順の履歴（縦に並びます）</h2>
-        <span style="font-size:0.78rem;color:var(--muted)">黒枠＝移動先 ／ 赤点線＝抜けた場所</span>
+      <div class="section-head">
+        <h2>手順の履歴</h2>
+        <span class="legend">黒枠＝移動先 ／ 赤点線＝抜けた場所</span>
       </div>
       <div id="historyWrap" class="history-wrap"></div>
     </div>
 
+    <!-- 保存・読み込み -->
     <div class="card">
-      <h2 style="font-size:1.05rem;margin:0 0 8px">保存・読み込み（このブラウザに保存）</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="saveName" type="text" placeholder="例：3色 2個ペア n=4 途中" style="flex:1;min-width:200px" />
-        <button id="saveBtn" class="primary">現在の状態を保存</button>
+      <div class="section-head">
+        <h2>保存・読み込み</h2>
+      </div>
+      <div class="save-row-form">
+        <input id="saveName" type="text" placeholder="名前をつけて保存（例：3色 2個 n=4 途中）" style="flex:1;min-width:200px" />
+        <button id="saveBtn" class="primary">保存する</button>
       </div>
       <div id="saveList" class="save-list"></div>
     </div>
@@ -485,17 +545,14 @@
           for (let i = 0; i < n; i++) stones.push(c);
         }
       }
-      const empties = Array(moveSize).fill(null);
-      return [...stones, ...empties];
+      return [...stones, ...Array(moveSize).fill(null)];
     }
 
     function boardToString(arr) {
       return arr.map(x => x === null ? "_" : x).join("");
     }
 
-    // 厳密な完成判定：
-    // 1. 最初の石から最後の石の間に、1つでも空きマス(null)があったらアウト
-    // 2. 各色の石がかたまりになっていて、すべての色が存在すること
+    // 厳密な完成判定：すきまなし＆同色がかたまり
     function isGoalReached(board, numColors) {
       const firstStone = board.findIndex(x => x !== null);
       if (firstStone === -1) return false;
@@ -508,7 +565,7 @@
         }
       }
 
-      // すきまチェック
+      // 途中に空きマス(null)があったらアウト
       for (let i = firstStone; i <= lastStone; i++) {
         if (board[i] === null) return false;
       }
@@ -659,7 +716,6 @@
       const wrap = $("historyWrap");
       wrap.innerHTML = "";
       const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
-
       const initialBoard = state.history.length > 0 ? state.history[0] : state.board;
 
       const makeRow = (label, arr, moveInfo, isCurrent) => {
@@ -677,7 +733,7 @@
         arr.forEach((val, idx) => {
           const dot = document.createElement("div");
           dot.className = "mini-slot";
-          if (val !== null) {
+          if (val !== null && defMap[val]) {
             dot.classList.add("stone", defMap[val].cls);
             dot.textContent = defMap[val].label;
           }
@@ -718,7 +774,6 @@
     function render() {
       const boardEl = $("board");
       boardEl.innerHTML = "";
-
       const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
 
       state.board.forEach((val, idx) => {
@@ -728,7 +783,7 @@
 
         const slot = document.createElement("div");
         slot.className = "slot";
-        if (val !== null) {
+        if (val !== null && defMap[val]) {
           slot.classList.add("stone", defMap[val].cls);
           slot.textContent = defMap[val].label;
         }
@@ -760,8 +815,8 @@
       const badge = $("statusBadge");
       if (state.editMode) {
         badge.className = "badge";
-        badge.textContent = "配置モード中（クリックで変更）";
-        $("hintText").textContent = "配置し終わったらもう一度「配置モード」を押してプレイに戻ります。";
+        badge.textContent = "配置モード中";
+        $("hintText").textContent = "マスをクリックして編集。終わったら再度「配置モード」を押してください。";
       } else if (cleared) {
         badge.className = "badge clear";
         badge.textContent = "完成！";
@@ -769,11 +824,11 @@
       } else if (state.selectedStart !== null) {
         badge.className = "badge";
         badge.textContent = `${state.moveSize}個選択中`;
-        $("hintText").textContent = `連続する${state.moveSize}個の空きマスの「左端」をクリックして移動します。`;
+        $("hintText").textContent = `連続する${state.moveSize}個の空きマスの「左端」をクリック。`;
       } else {
         badge.className = "badge";
         badge.textContent = "石を選んでください";
-        $("hintText").textContent = `連続する${state.moveSize}個の石の「左端」をクリックしてください。`;
+        $("hintText").textContent = `連続する${state.moveSize}個の石の「左端」をクリック。`;
       }
 
       const summaryBox = $("summaryBox");
