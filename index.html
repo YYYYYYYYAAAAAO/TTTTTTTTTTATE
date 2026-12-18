@@ -1,1116 +1,925 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>テイトの飛び石（三色版）</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Noto Sans JP -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Sans JP', sans-serif;
-            background-color: #f6f5f2;
-            color: #262926;
-        }
-        /* ズーム変数 */
-        :root {
-            --slot-size: 48px;
-            --stone-size: 42px;
-            --stone-font: 14px;
-            --slot-radius: 14px;
-        }
-        .board-slot {
-            width: var(--slot-size);
-            height: var(--slot-size);
-            border-radius: var(--slot-radius);
-        }
-        .stone {
-            width: var(--stone-size);
-            height: var(--stone-size);
-            font-size: var(--stone-font);
-            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .stone:active {
-            transform: scale(0.92);
-        }
-        .stone-red {
-            background: linear-gradient(145deg, #f05252, #c81e1e);
-            box-shadow: 0 3px 0 #9b1c1c, 0 5px 10px rgba(200, 30, 30, 0.25);
-        }
-        .stone-blue {
-            background: linear-gradient(145deg, #3f83f8, #1a56db);
-            box-shadow: 0 3px 0 #1e429f, 0 5px 10px rgba(26, 86, 219, 0.25);
-        }
-        .stone-yellow {
-            background: linear-gradient(145deg, #faca15, #d97706);
-            box-shadow: 0 3px 0 #b45309, 0 5px 10px rgba(217, 119, 6, 0.25);
-        }
-        /* 選択中ペアの強調 */
-        .pair-selected {
-            transform: translateY(-9px) !important;
-            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.5), 0 10px 16px rgba(0, 0, 0, 0.2) !important;
-            z-index: 10;
-        }
-        /* 移動先候補のハイライト */
-        .drop-target-hover {
-            background-color: #d1fae5 !important;
-            border-color: #10b981 !important;
-            box-shadow: inset 0 0 0 2px #10b981;
-        }
-        /* カスタムスクロールバー */
-        .board-scroll::-webkit-scrollbar {
-            height: 9px;
-        }
-        .board-scroll::-webkit-scrollbar-track {
-            background: #e7e5e4;
-            border-radius: 9999px;
-        }
-        .board-scroll::-webkit-scrollbar-thumb {
-            background: #a8a29e;
-            border-radius: 9999px;
-        }
-        .board-scroll::-webkit-scrollbar-thumb:hover {
-            background: #78716c;
-        }
-        /* トーストアニメーション */
-        @keyframes toastPop {
-            0% { opacity: 0; transform: translate(-50%, 12px); }
-            12% { opacity: 1; transform: translate(-50%, 0); }
-            88% { opacity: 1; transform: translate(-50%, 0); }
-            100% { opacity: 0; transform: translate(-50%, -8px); }
-        }
-        .toast-anim {
-            animation: toastPop 2.4s ease forwards;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>テイトの飛び石 カスタム（色数・個数・縦履歴・厳密判定）</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --stone-size: 46px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    button {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover:not(:disabled) { background: #f3f4f6; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    button.active {
+      background: #111827;
+      color: #fff;
+      border-color: #111827;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .badge.clear {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .board-wrapper {
+      overflow-x: auto;
+      padding: 18px 10px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafbff;
+    }
+
+    .board {
+      display: inline-flex;
+      gap: 6px;
+      align-items: flex-end;
+      min-height: calc(var(--stone-size) + 28px);
+    }
+
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cell-index {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .slot {
+      width: var(--stone-size);
+      height: var(--stone-size);
+      border-radius: 50%;
+      border: 2px dashed #cbd5e1;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: calc(var(--stone-size) * 0.4);
+      color: #fff;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    }
+
+    .slot.stone {
+      border-style: solid;
+      border-color: rgba(0,0,0,0.18);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.18);
+    }
+
+    .slot.selected {
+      transform: translateY(-8px);
+      outline: 3px solid #111827;
+      outline-offset: 2px;
+    }
+
+    .slot.target-preview {
+      border: 2px solid var(--primary);
+      background: #dbeafe;
+    }
+
+    /* 色定義 */
+    .c-R { background: #ef4444; }
+    .c-B { background: #3b82f6; }
+    .c-Y { background: #eab308; color: #1f2937 !important; }
+    .c-G { background: #22c55e; }
+    .c-P { background: #a855f7; }
+
+    /* 縦の履歴ログ */
+    .history-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fafbff;
+      padding: 10px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .history-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+    .history-row:last-child {
+      border-bottom: none;
+    }
+    .history-row.current {
+      background: #eff6ff;
+      border-radius: 8px;
+    }
+    .history-label {
+      width: 68px;
+      flex-shrink: 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .history-stones {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .mini-slot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px dashed #cbd5e1;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .mini-slot.stone {
+      border-style: solid;
+      border-color: rgba(0,0,0,0.18);
+    }
+    .mini-slot.moved-to {
+      outline: 2px solid #111827;
+      outline-offset: 1px;
+    }
+    .mini-slot.moved-from {
+      border: 1.5px dashed #ef4444;
+      background: #fee2e2;
+    }
+    .history-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+
+    .palette {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding: 10px;
+      background: #f9fafb;
+      border-radius: 10px;
+      border: 1px dashed #cbd5e1;
+    }
+    .palette.show { display: flex; }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #fff;
+      cursor: pointer;
+    }
+    .swatch.empty { background: #f1f5f9; color: #475569; }
+    .swatch.active { outline: 3px solid #111827; outline-offset: 1px; }
+
+    .save-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .save-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f9fafb;
+      font-size: 0.88rem;
+    }
+
+    .summary-box {
+      display: none;
+      margin-top: 12px;
+      border: 2px solid #bbf7d0;
+      background: #f0fdf4;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .summary-box.show { display: block; }
+    .summary-text {
+      width: 100%;
+      height: 180px;
+      margin-top: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      background: #fff;
+      resize: vertical;
+    }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>テイトの飛び石 カスタム</h1>
+      <p class="subtitle">完成条件：同じ色同士がまとまり、<strong>すべての石の間にすきまがないこと</strong>（端の空きマスはOK）。</p>
 
-    <!-- ヘッダー -->
-    <header class="bg-white border-b border-stone-200 sticky top-0 z-20 shadow-sm">
-        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="flex -space-x-1">
-                    <span class="w-4 h-4 rounded-full bg-red-600 inline-block ring-2 ring-white"></span>
-                    <span class="w-4 h-4 rounded-full bg-blue-600 inline-block ring-2 ring-white"></span>
-                    <span class="w-4 h-4 rounded-full bg-amber-500 inline-block ring-2 ring-white"></span>
-                </div>
-                <h1 class="text-lg sm:text-xl font-black tracking-tight text-stone-800">
-                    テイトの飛び石 <span class="text-xs font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full ml-1">三色版 (n=1〜20)</span>
-                </h1>
-            </div>
-            <button id="toggleHelpBtn" class="text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900 bg-stone-100 hover:bg-stone-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
-                <span>？</span> 遊び方・ルール
-            </button>
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="numColors">色の数</label>
+          <select id="numColors">
+            <option value="2">2色 (赤・青)</option>
+            <option value="3" selected>3色 (赤・青・黄)</option>
+            <option value="4">4色 (赤・青・黄・緑)</option>
+            <option value="5">5色 (赤・青・黄・緑・紫)</option>
+          </select>
         </div>
-    </header>
 
-    <!-- メインコンテンツ -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 space-y-5">
+        <div class="control-group">
+          <label for="moveSize">動かす個数</label>
+          <select id="moveSize">
+            <option value="1">1個ずつ</option>
+            <option value="2" selected>2個ペア</option>
+            <option value="3">3個ずつ</option>
+            <option value="4">4個ずつ</option>
+          </select>
+        </div>
 
-        <!-- 遊び方パネル -->
-        <section id="helpPanel" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-2xl p-4 text-sm text-emerald-950 shadow-sm">
-            <div class="flex justify-between items-start gap-2 mb-2">
-                <h2 class="font-bold text-base">📖 ルールと操作方法</h2>
-                <button id="closeHelpBtn" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-2 py-1 rounded">閉じる ✕</button>
-            </div>
-            <ul class="list-disc list-inside space-y-1 text-emerald-900/90 leading-relaxed">
-                <li><strong>ペアを選ぶ：</strong>隣り合う2つの石のうち<strong>左側の石</strong>をクリックすると、そのペアが選択されます。</li>
-                <li><strong>ペアを動かす：</strong>連続する2つの空きマスの<strong>左側の空きマス</strong>をクリックすると、左右の順番を保ったまま移動します。</li>
-                <li><strong>完成条件：</strong>3色それぞれが「赤がすべて連続・青がすべて連続・黄がすべて連続」の状態に揃うと完成（ゴール）となり、<strong>全体の手順まとめ</strong>が自動で表示されます。</li>
-                <li><strong>ズーム＆スクロール：</strong>nが大きくなって横に長くなったら、表示サイズ（小・中・大・スライダー）を調整して見やすくできます。</li>
-            </ul>
-        </section>
+        <div class="control-group">
+          <label for="nInput">n (各色の数)</label>
+          <input id="nInput" type="number" min="1" max="20" value="3" style="width:62px" />
+        </div>
 
-        <!-- 設定・モード切替バー -->
-        <section class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <!-- モード切替 -->
-                <div class="inline-flex bg-stone-100 p-1 rounded-xl border border-stone-200">
-                    <button id="modePlayBtn" class="px-4 py-1.5 rounded-lg text-sm font-bold transition bg-white text-stone-900 shadow-sm">
-                        プレイモード
-                    </button>
-                    <button id="modeEditBtn" class="px-4 py-1.5 rounded-lg text-sm font-bold transition text-stone-500 hover:text-stone-800">
-                        配置モード（自由編集）
-                    </button>
-                </div>
+        <div class="control-group">
+          <label for="startPattern">初期配置</label>
+          <select id="startPattern">
+            <option value="interleaved" selected>交互</option>
+            <option value="grouped">かたまり</option>
+          </select>
+        </div>
 
-                <!-- ズーム・手数 -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <!-- ズーム -->
-                    <div class="flex items-center gap-2 bg-stone-50 border border-stone-200 px-3 py-1.5 rounded-xl">
-                        <span class="text-xs font-bold text-stone-500">サイズ</span>
-                        <div class="flex items-center gap-1">
-                            <button data-zoom="32" class="zoom-preset text-xs font-bold px-2 py-0.5 rounded bg-white border border-stone-300 hover:bg-stone-100 text-stone-600">小</button>
-                            <button data-zoom="48" class="zoom-preset text-xs font-bold px-2 py-0.5 rounded bg-stone-800 border border-stone-800 text-white">中</button>
-                            <button data-zoom="62" class="zoom-preset text-xs font-bold px-2 py-0.5 rounded bg-white border border-stone-300 hover:bg-stone-100 text-stone-600">大</button>
-                        </div>
-                        <input id="zoomSlider" type="range" min="26" max="72" value="48" class="w-16 sm:w-20 accent-emerald-600">
-                    </div>
+        <button id="applyBtn" class="primary">盤面を作成</button>
+      </div>
 
-                    <!-- 手数 -->
-                    <div class="bg-stone-100 border border-stone-200 px-3.5 py-1.5 rounded-xl flex items-baseline gap-2">
-                        <span class="text-xs font-bold text-stone-500">手数</span>
-                        <span id="moveCount" class="text-xl font-black text-stone-800 tabular-nums">0</span>
-                    </div>
-                </div>
-            </div>
+      <div class="controls-grid">
+        <button id="undoBtn">↩ 元に戻す</button>
+        <button id="redoBtn">↪ やり直す</button>
+        <button id="resetBtn">↺ 最初から</button>
+        <button id="editModeBtn">✎ 配置モード</button>
 
-            <!-- プレイモード：n=1〜20の設定 -->
-            <div id="presetControls" class="flex flex-wrap items-center gap-x-4 gap-y-3 pt-3 border-t border-stone-100 text-sm">
-                <div class="flex items-center gap-2">
-                    <label for="nInput" class="text-xs font-bold text-stone-600 whitespace-nowrap">各色の数 n：</label>
-                    <input id="nSlider" type="range" min="1" max="20" value="3" class="w-28 sm:w-40 accent-stone-800">
-                    <input id="nInput" type="number" min="1" max="20" value="3" class="w-14 bg-stone-50 border border-stone-300 rounded-lg px-2 py-1 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    <span id="totalStonesBadge" class="text-xs font-bold text-stone-500 bg-stone-100 px-2 py-1 rounded-md whitespace-nowrap">計9個</span>
-                </div>
+        <div class="control-group" style="margin-left:auto">
+          <label for="zoomRange">サイズ</label>
+          <input id="zoomRange" type="range" min="28" max="64" value="46" />
+        </div>
+      </div>
 
-                <div class="flex items-center gap-2">
-                    <label for="arrangementType" class="text-xs font-bold text-stone-600 whitespace-nowrap">初期配置：</label>
-                    <select id="arrangementType" class="bg-stone-50 border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <option value="alternating" selected>交互（赤青黄・赤青黄…）</option>
-                        <option value="grouped">かためる（赤…青…黄…）</option>
-                    </select>
-                </div>
+      <div id="palette" class="palette">
+        <span style="font-size:0.85rem;color:var(--muted)">置く色：</span>
+        <div id="paletteButtons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      </div>
+    </div>
 
-                <button id="applyPresetBtn" class="bg-stone-800 hover:bg-stone-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition shadow-sm ml-auto sm:ml-0">
-                    この設定で開始
-                </button>
-            </div>
+    <div class="card">
+      <div class="status-bar">
+        <div>
+          手数：<strong id="moveCount">0</strong>手
+          <span id="statusBadge" class="badge" style="margin-left:8px">石を選んでください</span>
+        </div>
+        <div id="hintText" style="font-size:0.85rem;color:var(--muted)"></div>
+      </div>
 
-            <!-- 配置モード：パレット -->
-            <div id="editPalette" class="hidden flex-wrap items-center gap-2 pt-3 border-t border-stone-100">
-                <span class="text-xs font-bold text-stone-500 mr-1">置く色：</span>
-                <button data-brush="R" class="brush-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-stone-800 bg-red-50 text-red-700 font-bold text-xs transition">
-                    <span class="w-3.5 h-3.5 rounded-full bg-red-600 inline-block"></span> 赤
-                </button>
-                <button data-brush="B" class="brush-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-transparent bg-stone-100 hover:bg-blue-50 text-blue-700 font-bold text-xs transition">
-                    <span class="w-3.5 h-3.5 rounded-full bg-blue-600 inline-block"></span> 青
-                </button>
-                <button data-brush="Y" class="brush-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-transparent bg-stone-100 hover:bg-amber-50 text-amber-700 font-bold text-xs transition">
-                    <span class="w-3.5 h-3.5 rounded-full bg-amber-500 inline-block"></span> 黄
-                </button>
-                <button data-brush="." class="brush-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-transparent bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold text-xs transition">
-                    <span class="w-3.5 h-3.5 rounded-full border-2 border-dashed border-stone-400 inline-block"></span> 空にする
-                </button>
-                <button id="clearBoardBtn" class="ml-auto text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition">
-                    すべて空にする
-                </button>
-            </div>
-        </section>
+      <div class="board-wrapper">
+        <div id="board" class="board"></div>
+      </div>
 
-        <!-- 完成お祝いバナー（完成時に自動表示） -->
-        <section id="completeBanner" class="hidden bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl p-4 sm:p-5 shadow-md flex-wrap items-center justify-between gap-4">
-            <div class="space-y-1">
-                <div class="text-lg sm:text-xl font-black flex items-center gap-2">
-                    <span>🎉</span> 完成しました！
-                </div>
-                <p id="completeMessage" class="text-xs sm:text-sm text-emerald-50 font-medium">
-                    すべての色がきれいに並びました。下の手順まとめを確認・コピーできます。
-                </p>
-            </div>
-            <button id="openSummaryBtn" class="bg-white text-emerald-700 hover:bg-emerald-50 font-black text-sm px-4 py-2 rounded-xl shadow transition">
-                手順まとめを開く
-            </button>
-        </section>
+      <div id="summaryBox" class="summary-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <strong style="color:#15803d">🎉 完成！全体の手順まとめ</strong>
+          <button id="copySummaryBtn" class="primary">手順をコピー</button>
+        </div>
+        <textarea id="summaryText" class="summary-text" readonly></textarea>
+      </div>
+    </div>
 
-        <!-- 盤面エリア -->
-        <section class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-2.5 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
-                <p id="statusHint" class="text-xs sm:text-sm font-medium text-stone-600">
-                    動かしたいペアの<strong>左側の石</strong>をクリックしてください。
-                </p>
-                <div class="flex items-center gap-1.5">
-                    <button id="addLeftBtn" class="text-xs bg-white hover:bg-stone-100 border border-stone-300 text-stone-600 px-2.5 py-1 rounded-md font-medium transition">
-                        ← 左に枠追加
-                    </button>
-                    <button id="addRightBtn" class="text-xs bg-white hover:bg-stone-100 border border-stone-300 text-stone-600 px-2.5 py-1 rounded-md font-medium transition">
-                        右に枠追加 →
-                    </button>
-                </div>
-            </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <h2 style="font-size:1.05rem;margin:0">手順の履歴（縦に並びます）</h2>
+        <span style="font-size:0.78rem;color:var(--muted)">黒枠＝移動先 ／ 赤点線＝抜けた場所</span>
+      </div>
+      <div id="historyWrap" class="history-wrap"></div>
+    </div>
 
-            <!-- 横スクロール可能な盤面 -->
-            <div id="boardContainer" class="board-scroll overflow-x-auto px-4 py-9 sm:py-11 bg-[#faf9f6]">
-                <div id="boardTrack" class="inline-flex items-center gap-1.5 min-w-full justify-center px-3">
-                    <!-- JSでマスと石を生成 -->
-                </div>
-            </div>
+    <div class="card">
+      <h2 style="font-size:1.05rem;margin:0 0 8px">保存・読み込み（このブラウザに保存）</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="saveName" type="text" placeholder="例：3色 2個ペア n=4 途中" style="flex:1;min-width:200px" />
+        <button id="saveBtn" class="primary">現在の状態を保存</button>
+      </div>
+      <div id="saveList" class="save-list"></div>
+    </div>
+  </div>
 
-            <!-- 操作ボタン行 -->
-            <div class="px-4 py-3 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="undoBtn" disabled class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
-                        ↩ 元に戻す
-                    </button>
-                    <button id="redoBtn" disabled class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm">
-                        ↪ やり直す
-                    </button>
-                    <button id="cancelSelectBtn" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-200 transition">
-                        選択解除
-                    </button>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="showSummaryManualBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">
-                        📋 手順まとめを見る
-                    </button>
-                    <button id="resetBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-600 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
-                        最初から
-                    </button>
-                </div>
-            </div>
-        </section>
+  <script>
+    const COLOR_DEFS = [
+      { key: "R", label: "赤", cls: "c-R" },
+      { key: "B", label: "青", cls: "c-B" },
+      { key: "Y", label: "黄", cls: "c-Y" },
+      { key: "G", label: "緑", cls: "c-G" },
+      { key: "P", label: "紫", cls: "c-P" }
+    ];
 
-        <!-- 全体の手順まとめパネル -->
-        <section id="summarySection" class="hidden bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                    <h2 class="font-bold text-stone-800">📋 全体の手順まとめ</h2>
-                    <span id="summaryStepCount" class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0手</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="copySummaryBtn" class="bg-stone-800 hover:bg-stone-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg transition shadow-sm">
-                        テキストをコピー
-                    </button>
-                    <button id="closeSummaryBtn" class="text-xs font-bold text-stone-500 hover:text-stone-800 px-2 py-1">
-                        閉じる ✕
-                    </button>
-                </div>
-            </div>
-            <div id="summaryList" class="p-4 max-h-96 overflow-y-auto space-y-2 text-xs sm:text-sm">
-                <!-- JSで全手順を生成 -->
-            </div>
-        </section>
+    const STORAGE_KEY = "tait_custom_saves_v1";
 
-        <!-- 保存＆履歴管理エリア -->
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- 保存フォーム -->
-            <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-                <h2 class="font-bold text-stone-800 flex items-center gap-2">
-                    <span>💾</span> 現在の盤面・履歴を保存
-                </h2>
-                <p class="text-xs text-stone-500">
-                    途中の盤面とこれまでの移動履歴に名前をつけて保存できます（お使いのブラウザに保存されます）。
-                </p>
-                <div class="flex gap-2">
-                    <input id="saveNameInput" type="text" placeholder="例：n=5 交互・8手目" maxlength="40"
-                        class="flex-1 bg-stone-50 border border-stone-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    <button id="saveBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition shadow-sm whitespace-nowrap">
-                        保存する
-                    </button>
-                </div>
-            </div>
+    let state = {
+      numColors: 3,
+      moveSize: 2,
+      n: 3,
+      startPattern: "interleaved",
+      board: [],
+      selectedStart: null,
+      history: [],
+      redoStack: [],
+      moves: [],
+      editMode: false,
+      brush: "R"
+    };
 
-            <!-- 保存一覧 -->
-            <div class="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="font-bold text-stone-800 flex items-center gap-2">
-                        <span>📂</span> 保存したデータ
-                    </h2>
-                    <span id="savedCount" class="text-xs font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">0件</span>
-                </div>
-                <div id="savedList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
-                    <!-- JSで描画 -->
-                </div>
-            </div>
-        </section>
+    const $ = (id) => document.getElementById(id);
 
-    </main>
+    function activeColors() {
+      return COLOR_DEFS.slice(0, state.numColors);
+    }
 
-    <!-- フッター -->
-    <footer class="text-center text-xs text-stone-400 py-6">
-        紙を使わず、何度でも「テイトの飛び石」を楽しめます。
-    </footer>
+    function createInitialBoard(numColors, n, moveSize, pattern) {
+      const colors = COLOR_DEFS.slice(0, numColors).map(c => c.key);
+      const stones = [];
+      if (pattern === "interleaved") {
+        for (let i = 0; i < n; i++) {
+          for (const c of colors) stones.push(c);
+        }
+      } else {
+        for (const c of colors) {
+          for (let i = 0; i < n; i++) stones.push(c);
+        }
+      }
+      const empties = Array(moveSize).fill(null);
+      return [...stones, ...empties];
+    }
 
-    <!-- トースト通知 -->
-    <div id="toastContainer" class="fixed bottom-6 left-1/2 z-50 pointer-events-none"></div>
+    function boardToString(arr) {
+      return arr.map(x => x === null ? "_" : x).join("");
+    }
 
-    <script>
-        (function () {
-            'use strict';
+    // 厳密な完成判定：
+    // 1. 最初の石から最後の石の間に、1つでも空きマス(null)があったらアウト
+    // 2. 各色の石がかたまりになっていて、すべての色が存在すること
+    function isGoalReached(board, numColors) {
+      const firstStone = board.findIndex(x => x !== null);
+      if (firstStone === -1) return false;
 
-            const STORAGE_KEY = 'tait_stepping_stones_3color_v2';
+      let lastStone = -1;
+      for (let i = board.length - 1; i >= 0; i--) {
+        if (board[i] !== null) {
+          lastStone = i;
+          break;
+        }
+      }
 
-            const COLOR_META = {
-                R: { label: '赤', class: 'stone-red text-white', dot: 'bg-red-600', char: '赤' },
-                B: { label: '青', class: 'stone-blue text-white', dot: 'bg-blue-600', char: '青' },
-                Y: { label: '黄', class: 'stone-yellow text-white', dot: 'bg-amber-500', char: '黄' },
-                '.': { label: '空', class: '', dot: 'bg-stone-300', char: '・' }
-            };
+      // すきまチェック
+      for (let i = firstStone; i <= lastStone; i++) {
+        if (board[i] === null) return false;
+      }
 
-            const state = {
-                board: [],
-                initialBoard: [],
-                // history の各要素: { board, moves, moveLogLength }
-                history: [],
-                future: [],
-                // moveLogs の各要素: { step, from, to, pair: [l, r], boardAfter }
-                moveLogs: [],
-                moves: 0,
-                selectedPairStart: null,
-                hoverTargetStart: null,
-                mode: 'play',
-                brush: 'R',
-                zoomSize: 48
-            };
+      // 色のかたまりチェック
+      const seen = new Set();
+      let prev = null;
+      for (let i = firstStone; i <= lastStone; i++) {
+        const s = board[i];
+        if (s !== prev) {
+          if (seen.has(s)) return false;
+          seen.add(s);
+          prev = s;
+        }
+      }
+      return seen.size === numColors;
+    }
 
-            const els = {
-                toggleHelpBtn: document.getElementById('toggleHelpBtn'),
-                closeHelpBtn: document.getElementById('closeHelpBtn'),
-                helpPanel: document.getElementById('helpPanel'),
-                modePlayBtn: document.getElementById('modePlayBtn'),
-                modeEditBtn: document.getElementById('modeEditBtn'),
-                presetControls: document.getElementById('presetControls'),
-                editPalette: document.getElementById('editPalette'),
-                nSlider: document.getElementById('nSlider'),
-                nInput: document.getElementById('nInput'),
-                totalStonesBadge: document.getElementById('totalStonesBadge'),
-                arrangementType: document.getElementById('arrangementType'),
-                applyPresetBtn: document.getElementById('applyPresetBtn'),
-                clearBoardBtn: document.getElementById('clearBoardBtn'),
-                zoomSlider: document.getElementById('zoomSlider'),
-                moveCount: document.getElementById('moveCount'),
-                statusHint: document.getElementById('statusHint'),
-                boardTrack: document.getElementById('boardTrack'),
-                addLeftBtn: document.getElementById('addLeftBtn'),
-                addRightBtn: document.getElementById('addRightBtn'),
-                undoBtn: document.getElementById('undoBtn'),
-                redoBtn: document.getElementById('redoBtn'),
-                cancelSelectBtn: document.getElementById('cancelSelectBtn'),
-                resetBtn: document.getElementById('resetBtn'),
-                showSummaryManualBtn: document.getElementById('showSummaryManualBtn'),
-                completeBanner: document.getElementById('completeBanner'),
-                completeMessage: document.getElementById('completeMessage'),
-                openSummaryBtn: document.getElementById('openSummaryBtn'),
-                summarySection: document.getElementById('summarySection'),
-                summaryStepCount: document.getElementById('summaryStepCount'),
-                summaryList: document.getElementById('summaryList'),
-                copySummaryBtn: document.getElementById('copySummaryBtn'),
-                closeSummaryBtn: document.getElementById('closeSummaryBtn'),
-                saveNameInput: document.getElementById('saveNameInput'),
-                saveBtn: document.getElementById('saveBtn'),
-                savedList: document.getElementById('savedList'),
-                savedCount: document.getElementById('savedCount'),
-                toastContainer: document.getElementById('toastContainer')
-            };
+    function initGame() {
+      state.numColors = parseInt($("numColors").value, 10);
+      state.moveSize = parseInt($("moveSize").value, 10);
+      let nVal = parseInt($("nInput").value, 10);
+      if (isNaN(nVal) || nVal < 1) nVal = 1;
+      if (nVal > 20) nVal = 20;
+      $("nInput").value = nVal;
+      state.n = nVal;
+      state.startPattern = $("startPattern").value;
 
-            function showToast(message, isError = false) {
-                const toast = document.createElement('div');
-                toast.className = `toast-anim px-4 py-2.5 rounded-xl text-sm font-bold shadow-lg whitespace-nowrap ${
-                    isError ? 'bg-rose-600 text-white' : 'bg-stone-900 text-white'
-                }`;
-                toast.textContent = message;
-                els.toastContainer.innerHTML = '';
-                els.toastContainer.appendChild(toast);
-                setTimeout(() => {
-                    if (toast.parentNode) toast.parentNode.removeChild(toast);
-                }, 2450);
+      state.board = createInitialBoard(state.numColors, state.n, state.moveSize, state.startPattern);
+      state.selectedStart = null;
+      state.history = [];
+      state.redoStack = [];
+      state.moves = [];
+      renderPalette();
+      render();
+    }
+
+    function canSelectGroup(startIdx) {
+      if (startIdx < 0 || startIdx + state.moveSize > state.board.length) return false;
+      for (let i = 0; i < state.moveSize; i++) {
+        if (state.board[startIdx + i] === null) return false;
+      }
+      return true;
+    }
+
+    function canMoveTo(destIdx) {
+      if (destIdx < 0 || destIdx + state.moveSize > state.board.length) return false;
+      for (let i = 0; i < state.moveSize; i++) {
+        if (state.board[destIdx + i] !== null) return false;
+      }
+      return true;
+    }
+
+    function onCellClick(idx) {
+      if (state.editMode) {
+        state.board[idx] = state.brush === "EMPTY" ? null : state.brush;
+        state.selectedStart = null;
+        render();
+        return;
+      }
+
+      if (state.selectedStart === null) {
+        if (canSelectGroup(idx)) {
+          state.selectedStart = idx;
+          render();
+        }
+        return;
+      }
+
+      if (idx === state.selectedStart) {
+        state.selectedStart = null;
+        render();
+        return;
+      }
+
+      if (canMoveTo(idx)) {
+        const prevBoard = [...state.board];
+        const moving = state.board.slice(state.selectedStart, state.selectedStart + state.moveSize);
+        const nextBoard = [...state.board];
+
+        for (let i = 0; i < state.moveSize; i++) nextBoard[state.selectedStart + i] = null;
+        for (let i = 0; i < state.moveSize; i++) nextBoard[idx + i] = moving[i];
+
+        state.history.push(prevBoard);
+        state.redoStack = [];
+        state.moves.push({
+          from: state.selectedStart,
+          to: idx,
+          size: state.moveSize,
+          stones: moving.join(""),
+          after: boardToString(nextBoard),
+          board: [...nextBoard]
+        });
+        state.board = nextBoard;
+        state.selectedStart = null;
+        render();
+        return;
+      }
+
+      if (canSelectGroup(idx)) {
+        state.selectedStart = idx;
+        render();
+      } else {
+        state.selectedStart = null;
+        render();
+      }
+    }
+
+    function renderPalette() {
+      const wrap = $("paletteButtons");
+      wrap.innerHTML = "";
+      activeColors().forEach(c => {
+        const btn = document.createElement("button");
+        btn.className = `swatch ${c.cls} ${state.brush === c.key ? "active" : ""}`;
+        btn.textContent = c.label;
+        btn.onclick = () => {
+          state.brush = c.key;
+          renderPalette();
+        };
+        wrap.appendChild(btn);
+      });
+      const emptyBtn = document.createElement("button");
+      emptyBtn.className = `swatch empty ${state.brush === "EMPTY" ? "active" : ""}`;
+      emptyBtn.textContent = "空";
+      emptyBtn.onclick = () => {
+        state.brush = "EMPTY";
+        renderPalette();
+      };
+      wrap.appendChild(emptyBtn);
+    }
+
+    function buildSummary() {
+      const lines = [];
+      lines.push(`【テイトの飛び石 手順まとめ】`);
+      lines.push(`設定: ${state.numColors}色 / 動かす個数 ${state.moveSize}個 / n=${state.n}`);
+      lines.push(`手数: ${state.moves.length}手`);
+      lines.push(`--------------------------------`);
+      const initialStr = state.history.length > 0 ? boardToString(state.history[0]) : boardToString(state.board);
+      lines.push(`初期: ${initialStr}`);
+      state.moves.forEach((m, i) => {
+        const sz = m.size || state.moveSize;
+        lines.push(`${i + 1}手目: [${m.from}..${m.from + sz - 1}] (${m.stones}) → [${m.to}..${m.to + sz - 1}]  | ${m.after}`);
+      });
+      return lines.join("\n");
+    }
+
+    function renderHistory() {
+      const wrap = $("historyWrap");
+      wrap.innerHTML = "";
+      const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
+
+      const initialBoard = state.history.length > 0 ? state.history[0] : state.board;
+
+      const makeRow = (label, arr, moveInfo, isCurrent) => {
+        const row = document.createElement("div");
+        row.className = `history-row${isCurrent ? " current" : ""}`;
+
+        const labelEl = document.createElement("div");
+        labelEl.className = "history-label";
+        labelEl.textContent = label;
+        row.appendChild(labelEl);
+
+        const stonesEl = document.createElement("div");
+        stonesEl.className = "history-stones";
+
+        arr.forEach((val, idx) => {
+          const dot = document.createElement("div");
+          dot.className = "mini-slot";
+          if (val !== null) {
+            dot.classList.add("stone", defMap[val].cls);
+            dot.textContent = defMap[val].label;
+          }
+          if (moveInfo) {
+            const sz = moveInfo.size || state.moveSize;
+            if (idx >= moveInfo.to && idx < moveInfo.to + sz) {
+              dot.classList.add("moved-to");
             }
-
-            // ズームサイズをCSS変数に反映
-            function applyZoom(size) {
-                const clamped = Math.max(26, Math.min(72, Number(size) || 48));
-                state.zoomSize = clamped;
-                const root = document.documentElement;
-                root.style.setProperty('--slot-size', `${clamped}px`);
-                root.style.setProperty('--stone-size', `${Math.max(20, clamped - 6)}px`);
-                root.style.setProperty('--stone-font', `${Math.max(9, Math.round(clamped * 0.28))}px`);
-                root.style.setProperty('--slot-radius', `${Math.max(8, Math.round(clamped * 0.28))}px`);
-                els.zoomSlider.value = clamped;
-
-                document.querySelectorAll('.zoom-preset').forEach(btn => {
-                    const val = Number(btn.getAttribute('data-zoom'));
-                    if (val === clamped) {
-                        btn.className = 'zoom-preset text-xs font-bold px-2 py-0.5 rounded bg-stone-800 border border-stone-800 text-white';
-                    } else {
-                        btn.className = 'zoom-preset text-xs font-bold px-2 py-0.5 rounded bg-white border border-stone-300 hover:bg-stone-100 text-stone-600';
-                    }
-                });
+            if (idx >= moveInfo.from && idx < moveInfo.from + sz) {
+              dot.classList.add("moved-from");
             }
-
-            // 初期盤面の生成
-            function buildPresetBoard(n, arrangement) {
-                const stones = [];
-                if (arrangement === 'grouped') {
-                    for (let i = 0; i < n; i++) stones.push('R');
-                    for (let i = 0; i < n; i++) stones.push('B');
-                    for (let i = 0; i < n; i++) stones.push('Y');
-                } else {
-                    for (let i = 0; i < n; i++) {
-                        stones.push('R', 'B', 'Y');
-                    }
-                }
-                const padding = Array(4).fill('.');
-                return [...padding, ...stones, ...padding];
-            }
-
-            // nの値に応じて見やすい初期ズームを自動調整
-            function getRecommendedZoom(n) {
-                if (n <= 4) return 48;
-                if (n <= 7) return 40;
-                if (n <= 11) return 34;
-                return 28;
-            }
-
-            function applyPreset() {
-                const n = Math.max(1, Math.min(20, parseInt(els.nInput.value, 10) || 3));
-                els.nInput.value = n;
-                els.nSlider.value = n;
-                els.totalStonesBadge.textContent = `計${n * 3}個`;
-
-                const arrangement = els.arrangementType.value;
-                const newBoard = buildPresetBoard(n, arrangement);
-                state.board = [...newBoard];
-                state.initialBoard = [...newBoard];
-                state.history = [];
-                state.future = [];
-                state.moveLogs = [];
-                state.moves = 0;
-                state.selectedPairStart = null;
-                state.hoverTargetStart = null;
-
-                els.summarySection.classList.add('hidden');
-                applyZoom(getRecommendedZoom(n));
-                render();
-                showToast(`n=${n}（計${n * 3}個）の盤面を用意しました`);
-            }
-
-            // 完成判定（赤・青・黄それぞれが1つの塊として連続しており、3色すべて1個以上ある）
-            function isBoardSolved(board) {
-                const stones = board.filter(c => c !== '.');
-                if (stones.length === 0) return false;
-
-                const counts = { R: 0, B: 0, Y: 0 };
-                stones.forEach(c => { counts[c] += 1; });
-                if (counts.R === 0 || counts.B === 0 || counts.Y === 0) return false;
-
-                // 同じ色が途切れずに連続しているか確認
-                const seen = new Set();
-                let prev = null;
-                for (let i = 0; i < board.length; i++) {
-                    const c = board[i];
-                    if (c === '.') {
-                        // 空きマスを挟んで同じ色が分断されていたらNG
-                        if (prev !== null) prev = 'GAP';
-                        continue;
-                    }
-                    if (c !== prev) {
-                        if (seen.has(c)) return false;
-                        seen.add(c);
-                        prev = c;
-                    }
-                }
-                return seen.size === 3;
-            }
-
-            function cloneBoard(board) {
-                return [...board];
-            }
-
-            function setMode(newMode) {
-                state.mode = newMode;
-                state.selectedPairStart = null;
-                state.hoverTargetStart = null;
-
-                if (newMode === 'play') {
-                    els.modePlayBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-bold transition bg-white text-stone-900 shadow-sm';
-                    els.modeEditBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-bold transition text-stone-500 hover:text-stone-800';
-                    els.presetControls.classList.remove('hidden');
-                    els.presetControls.classList.add('flex');
-                    els.editPalette.classList.add('hidden');
-                    els.editPalette.classList.remove('flex');
-                } else {
-                    els.modeEditBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-bold transition bg-white text-stone-900 shadow-sm';
-                    els.modePlayBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-bold transition text-stone-500 hover:text-stone-800';
-                    els.presetControls.classList.add('hidden');
-                    els.presetControls.classList.remove('flex');
-                    els.editPalette.classList.remove('hidden');
-                    els.editPalette.classList.add('flex');
-                }
-                render();
-            }
-
-            function handleSlotClick(index) {
-                if (state.mode === 'edit') {
-                    state.board[index] = state.brush;
-                    state.selectedPairStart = null;
-                    render();
-                    return;
-                }
-
-                const sel = state.selectedPairStart;
-
-                if (sel !== null) {
-                    if (index === sel || index === sel + 1) {
-                        state.selectedPairStart = null;
-                        state.hoverTargetStart = null;
-                        render();
-                        return;
-                    }
-
-                    if (
-                        index < state.board.length - 1 &&
-                        state.board[index] === '.' &&
-                        state.board[index + 1] === '.'
-                    ) {
-                        movePair(sel, index);
-                        return;
-                    }
-
-                    if (
-                        index < state.board.length - 1 &&
-                        state.board[index] !== '.' &&
-                        state.board[index + 1] !== '.'
-                    ) {
-                        state.selectedPairStart = index;
-                        state.hoverTargetStart = null;
-                        render();
-                        return;
-                    }
-
-                    showToast('連続した2つの空きマスの左側を選んでください', true);
-                    return;
-                }
-
-                if (state.board[index] !== '.') {
-                    if (index < state.board.length - 1 && state.board[index + 1] !== '.') {
-                        state.selectedPairStart = index;
-                        render();
-                    } else {
-                        showToast('右隣にも石がある場所を選んでください', true);
-                    }
-                }
-            }
-
-            function movePair(fromIndex, toIndex) {
-                state.history.push({
-                    board: cloneBoard(state.board),
-                    moves: state.moves,
-                    moveLogLength: state.moveLogs.length
-                });
-                state.future = [];
-
-                const leftStone = state.board[fromIndex];
-                const rightStone = state.board[fromIndex + 1];
-
-                state.board[fromIndex] = '.';
-                state.board[fromIndex + 1] = '.';
-                state.board[toIndex] = leftStone;
-                state.board[toIndex + 1] = rightStone;
-
-                state.moves += 1;
-                state.selectedPairStart = null;
-                state.hoverTargetStart = null;
-
-                let shifted = 0;
-                if (toIndex <= 1) {
-                    state.board = ['.', '.', ...state.board];
-                    state.initialBoard = ['.', '.', ...state.initialBoard];
-                    state.history = state.history.map(h => ({
-                        ...h,
-                        board: ['.', '.', ...h.board]
-                    }));
-                    state.moveLogs = state.moveLogs.map(log => ({
-                        ...log,
-                        from: log.from + 2,
-                        to: log.to + 2,
-                        boardAfter: ['.', '.', ...log.boardAfter]
-                    }));
-                    shifted = 2;
-                } else if (toIndex >= state.board.length - 3) {
-                    state.board = [...state.board, '.', '.'];
-                    state.initialBoard = [...state.initialBoard, '.', '.'];
-                    state.history = state.history.map(h => ({
-                        ...h,
-                        board: [...h.board, '.', '.']
-                    }));
-                    state.moveLogs = state.moveLogs.map(log => ({
-                        ...log,
-                        boardAfter: [...log.boardAfter, '.', '.']
-                    }));
-                }
-
-                state.moveLogs.push({
-                    step: state.moves,
-                    from: fromIndex + shifted,
-                    to: toIndex + shifted,
-                    pair: [leftStone, rightStone],
-                    boardAfter: cloneBoard(state.board)
-                });
-
-                render();
-
-                // 1手以上動かして完成状態に到達したら自動でまとめ表示
-                if (state.moves > 0 && isBoardSolved(state.board)) {
-                    renderSummary();
-                    els.summarySection.classList.remove('hidden');
-                    showToast(`🎉 ${state.moves}手で完成しました！`);
-                }
-            }
-
-            function undo() {
-                if (state.history.length === 0) return;
-                state.future.push({
-                    board: cloneBoard(state.board),
-                    moves: state.moves,
-                    moveLogs: state.moveLogs.map(l => ({ ...l, boardAfter: cloneBoard(l.boardAfter) }))
-                });
-                const prev = state.history.pop();
-                state.board = prev.board;
-                state.moves = prev.moves;
-                state.moveLogs = state.moveLogs.slice(0, prev.moveLogLength);
-                state.selectedPairStart = null;
-                render();
-            }
-
-            function redo() {
-                if (state.future.length === 0) return;
-                state.history.push({
-                    board: cloneBoard(state.board),
-                    moves: state.moves,
-                    moveLogLength: state.moveLogs.length
-                });
-                const next = state.future.pop();
-                state.board = next.board;
-                state.moves = next.moves;
-                state.moveLogs = next.moveLogs;
-                state.selectedPairStart = null;
-                render();
-            }
-
-            function reset() {
-                if (state.moves === 0 && state.history.length === 0) return;
-                state.history = [];
-                state.future = [];
-                state.moveLogs = [];
-                state.board = cloneBoard(state.initialBoard);
-                state.moves = 0;
-                state.selectedPairStart = null;
-                els.summarySection.classList.add('hidden');
-                render();
-                showToast('最初の状態に戻しました');
-            }
-
-            // 盤面配列をコンパクトな文字列に変換（トリミング付き）
-            function formatBoardCompact(board) {
-                let first = board.findIndex(c => c !== '.');
-                let last = board.length - 1;
-                while (last >= 0 && board[last] === '.') last--;
-                if (first === -1) return '(すべて空)';
-                const start = Math.max(0, first - 1);
-                const end = Math.min(board.length - 1, last + 1);
-                return board.slice(start, end + 1).map(c => COLOR_META[c].char).join('');
-            }
-
-            // 全体の手順まとめを生成・描画
-            function renderSummary() {
-                els.summaryStepCount.textContent = `${state.moveLogs.length}手`;
-                els.summaryList.innerHTML = '';
-
-                // 初期状態行
-                const initRow = document.createElement('div');
-                initRow.className = 'p-2.5 bg-stone-50 border border-stone-200 rounded-xl flex flex-wrap items-center gap-2';
-                initRow.innerHTML = `
-                    <span class="px-2 py-0.5 rounded bg-stone-200 text-stone-700 font-bold text-xs">初期</span>
-                    <span class="text-stone-600 font-mono text-xs sm:text-sm break-all">${formatBoardCompact(state.initialBoard)}</span>
-                `;
-                els.summaryList.appendChild(initRow);
-
-                if (state.moveLogs.length === 0) {
-                    const emptyMsg = document.createElement('p');
-                    emptyMsg.className = 'text-xs text-stone-400 text-center py-4';
-                    emptyMsg.textContent = 'まだ移動手順がありません。ペアを動かすとここに手順が記録されます。';
-                    els.summaryList.appendChild(emptyMsg);
-                    return;
-                }
-
-                state.moveLogs.forEach(log => {
-                    const lLabel = COLOR_META[log.pair[0]].label;
-                    const rLabel = COLOR_META[log.pair[1]].label;
-                    const row = document.createElement('div');
-                    row.className = 'p-2.5 bg-white border border-stone-200 rounded-xl flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3';
-                    row.innerHTML = `
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-black text-xs tabular-nums">${log.step}手目</span>
-                            <span class="font-bold text-stone-800">[${lLabel}${rLabel}]</span>
-                            <span class="text-xs text-stone-500">枠${log.from + 1}-${log.from + 2} → 枠${log.to + 1}-${log.to + 2}</span>
-                        </div>
-                        <div class="text-stone-600 font-mono text-xs break-all sm:ml-auto">
-                            ${formatBoardCompact(log.boardAfter)}
-                        </div>
-                    `;
-                    els.summaryList.appendChild(row);
-                });
-            }
-
-            // 手順まとめテキストを生成してクリップボードにコピー
-            function copySummaryText() {
-                const lines = [];
-                lines.push(`【テイトの飛び石（三色版）手順まとめ】 計${state.moveLogs.length}手`);
-                lines.push(`初期: ${formatBoardCompact(state.initialBoard)}`);
-                state.moveLogs.forEach(log => {
-                    const lLabel = COLOR_META[log.pair[0]].label;
-                    const rLabel = COLOR_META[log.pair[1]].label;
-                    lines.push(`${log.step}手目: [${lLabel}${rLabel}] 枠${log.from + 1}-${log.from + 2} → 枠${log.to + 1}-${log.to + 2} | ${formatBoardCompact(log.boardAfter)}`);
-                });
-                const text = lines.join('\n');
-
-                // iFrame制限に強い execCommand 方式
-                const textarea = document.createElement('textarea');
-                textarea.value = text;
-                textarea.style.position = 'fixed';
-                textarea.style.opacity = '0';
-                document.body.appendChild(textarea);
-                textarea.select();
-                try {
-                    document.execCommand('copy');
-                    showToast('手順まとめをコピーしました！');
-                } catch (e) {
-                    showToast('コピーに失敗しました', true);
-                } finally {
-                    document.body.removeChild(textarea);
-                }
-            }
-
-            // localStorage 保存・読込・削除
-            function loadSaves() {
-                try {
-                    const raw = localStorage.getItem(STORAGE_KEY);
-                    return raw ? JSON.parse(raw) : [];
-                } catch (e) {
-                    return [];
-                }
-            }
-
-            function persistSaves(saves) {
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
-                } catch (e) {
-                    showToast('保存容量がいっぱいか、保存できませんでした', true);
-                }
-            }
-
-            function saveCurrentState() {
-                const nameInput = els.saveNameInput.value.trim();
-                const now = new Date();
-                const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-                const title = nameInput || `盤面メモ (${state.moves}手目・${timeStr})`;
-
-                const saves = loadSaves();
-                saves.unshift({
-                    id: Date.now().toString(),
-                    title,
-                    date: timeStr,
-                    board: cloneBoard(state.board),
-                    initialBoard: cloneBoard(state.initialBoard),
-                    history: state.history.map(h => ({ ...h, board: cloneBoard(h.board) })),
-                    future: state.future.map(f => ({
-                        ...f,
-                        board: cloneBoard(f.board),
-                        moveLogs: (f.moveLogs || []).map(l => ({ ...l, boardAfter: cloneBoard(l.boardAfter) }))
-                    })),
-                    moveLogs: state.moveLogs.map(l => ({ ...l, boardAfter: cloneBoard(l.boardAfter) })),
-                    moves: state.moves
-                });
-                persistSaves(saves);
-                els.saveNameInput.value = '';
-                renderSaves();
-                showToast(`「${title}」を保存しました`);
-            }
-
-            function restoreSave(id) {
-                const target = loadSaves().find(s => s.id === id);
-                if (!target) return;
-
-                state.board = cloneBoard(target.board);
-                state.initialBoard = cloneBoard(target.initialBoard || target.board);
-                state.history = (target.history || []).map(h => ({ ...h, board: cloneBoard(h.board) }));
-                state.future = (target.future || []).map(f => ({
-                    ...f,
-                    board: cloneBoard(f.board),
-                    moveLogs: (f.moveLogs || []).map(l => ({ ...l, boardAfter: cloneBoard(l.boardAfter) }))
-                }));
-                state.moveLogs = (target.moveLogs || []).map(l => ({ ...l, boardAfter: cloneBoard(l.boardAfter) }));
-                state.moves = target.moves || 0;
-                state.selectedPairStart = null;
-                state.hoverTargetStart = null;
-
-                setMode('play');
-                if (!els.summarySection.classList.contains('hidden')) renderSummary();
-                showToast(`「${target.title}」を読み込みました`);
-            }
-
-            function deleteSave(id) {
-                persistSaves(loadSaves().filter(s => s.id !== id));
-                renderSaves();
-                showToast('保存データを削除しました');
-            }
-
-            function escapeHtml(str) {
-                return String(str)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#39;');
-            }
-
-            function renderSaves() {
-                const saves = loadSaves();
-                els.savedCount.textContent = `${saves.length}件`;
-                els.savedList.innerHTML = '';
-
-                if (saves.length === 0) {
-                    els.savedList.innerHTML = `
-                        <div class="text-center py-6 text-xs text-stone-400 border-2 border-dashed border-stone-200 rounded-xl">
-                            まだ保存されたデータはありません
-                        </div>
-                    `;
-                    return;
-                }
-
-                saves.forEach(item => {
-                    const previewDots = item.board
-                        .filter(cell => cell !== '.')
-                        .slice(0, 12)
-                        .map(cell => `<span class="w-2.5 h-2.5 rounded-full ${COLOR_META[cell].dot} inline-block"></span>`)
-                        .join('');
-
-                    const card = document.createElement('div');
-                    card.className = 'flex items-center justify-between gap-2 p-2.5 bg-stone-50 hover:bg-stone-100 border border-stone-200 rounded-xl transition';
-                    card.innerHTML = `
-                        <div class="min-w-0 flex-1">
-                            <div class="text-sm font-bold text-stone-800 truncate">${escapeHtml(item.title)}</div>
-                            <div class="flex items-center gap-2 mt-1">
-                                <span class="text-[11px] font-bold text-stone-500">${item.moves}手目</span>
-                                <span class="text-[11px] text-stone-400">${escapeHtml(item.date)}</span>
-                                <div class="flex items-center gap-0.5 ml-1">${previewDots}</div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button data-load="${item.id}" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold transition">読込</button>
-                            <button data-delete="${item.id}" class="px-2 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-stone-200 hover:border-rose-200 text-xs font-bold transition">削除</button>
-                        </div>
-                    `;
-                    card.querySelector('[data-load]').addEventListener('click', () => restoreSave(item.id));
-                    card.querySelector('[data-delete]').addEventListener('click', () => deleteSave(item.id));
-                    els.savedList.appendChild(card);
-                });
-            }
-
-            // メイン描画
-            function render() {
-                els.moveCount.textContent = state.moves;
-                els.undoBtn.disabled = state.history.length === 0;
-                els.redoBtn.disabled = state.future.length === 0;
-
-                // 完成バナー表示切替
-                const solved = state.moves > 0 && isBoardSolved(state.board);
-                if (solved) {
-                    els.completeBanner.classList.remove('hidden');
-                    els.completeBanner.classList.add('flex');
-                    els.completeMessage.textContent = `合計 ${state.moves}手 で三色がきれいに揃いました！下の手順まとめを確認・コピーできます。`;
-                } else {
-                    els.completeBanner.classList.add('hidden');
-                    els.completeBanner.classList.remove('flex');
-                }
-
-                if (state.mode === 'edit') {
-                    els.statusHint.innerHTML = '配置モード：マスをクリックして石を自由に置いたり消したりできます。';
-                    els.cancelSelectBtn.classList.add('hidden');
-                } else if (state.selectedPairStart !== null) {
-                    const left = COLOR_META[state.board[state.selectedPairStart]].label;
-                    const right = COLOR_META[state.board[state.selectedPairStart + 1]].label;
-                    els.statusHint.innerHTML = `選択中：<strong class="text-emerald-700">［${left}・${right}］</strong> → 移動先の<strong>連続した2つの空きマスの左側</strong>を選んでください。`;
-                    els.cancelSelectBtn.classList.remove('hidden');
-                } else {
-                    els.statusHint.innerHTML = '動かしたいペアの<strong>左側の石</strong>をクリックしてください。';
-                    els.cancelSelectBtn.classList.add('hidden');
-                }
-
-                els.boardTrack.innerHTML = '';
-                state.board.forEach((cell, idx) => {
-                    const slot = document.createElement('button');
-                    slot.type = 'button';
-                    slot.className = 'board-slot relative border-2 flex items-center justify-center shrink-0 transition focus:outline-none';
-                    slot.setAttribute('aria-label', `マス ${idx + 1}`);
-
-                    const numLabel = document.createElement('span');
-                    numLabel.className = 'absolute -bottom-5 text-[10px] font-bold text-stone-400 select-none';
-                    numLabel.textContent = idx + 1;
-                    slot.appendChild(numLabel);
-
-                    if (cell === '.') {
-                        slot.classList.add('bg-stone-100', 'border-dashed', 'border-stone-300', 'hover:border-stone-400');
-
-                        slot.addEventListener('mouseenter', () => {
-                            if (
-                                state.mode === 'play' &&
-                                state.selectedPairStart !== null &&
-                                idx < state.board.length - 1 &&
-                                state.board[idx] === '.' &&
-                                state.board[idx + 1] === '.'
-                            ) {
-                                state.hoverTargetStart = idx;
-                                renderHoverHighlight();
-                            }
-                        });
-                        slot.addEventListener('mouseleave', () => {
-                            if (state.hoverTargetStart !== null) {
-                                state.hoverTargetStart = null;
-                                renderHoverHighlight();
-                            }
-                        });
-                    } else {
-                        slot.classList.add('bg-transparent', 'border-transparent');
-                        const meta = COLOR_META[cell];
-                        const stone = document.createElement('div');
-                        stone.className = `stone ${meta.class} rounded-full flex items-center justify-center font-black`;
-                        stone.textContent = meta.label;
-
-                        if (
-                            state.mode === 'play' &&
-                            state.selectedPairStart !== null &&
-                            (idx === state.selectedPairStart || idx === state.selectedPairStart + 1)
-                        ) {
-                            stone.classList.add('pair-selected');
-                        }
-                        slot.appendChild(stone);
-                    }
-
-                    slot.addEventListener('click', () => handleSlotClick(idx));
-                    els.boardTrack.appendChild(slot);
-                });
-
-                renderHoverHighlight();
-            }
-
-            function renderHoverHighlight() {
-                const slots = els.boardTrack.children;
-                for (let i = 0; i < slots.length; i++) {
-                    if (state.board[i] === '.') {
-                        if (
-                            state.hoverTargetStart !== null &&
-                            (i === state.hoverTargetStart || i === state.hoverTargetStart + 1)
-                        ) {
-                            slots[i].classList.add('drop-target-hover');
-                        } else {
-                            slots[i].classList.remove('drop-target-hover');
-                        }
-                    }
-                }
-            }
-
-            // イベント登録
-            els.toggleHelpBtn.addEventListener('click', () => els.helpPanel.classList.toggle('hidden'));
-            els.closeHelpBtn.addEventListener('click', () => els.helpPanel.classList.add('hidden'));
-
-            els.modePlayBtn.addEventListener('click', () => setMode('play'));
-            els.modeEditBtn.addEventListener('click', () => setMode('edit'));
-
-            els.nSlider.addEventListener('input', () => {
-                const v = Number(els.nSlider.value);
-                els.nInput.value = v;
-                els.totalStonesBadge.textContent = `計${v * 3}個`;
-            });
-            els.nInput.addEventListener('input', () => {
-                const v = Math.max(1, Math.min(20, Number(els.nInput.value) || 1));
-                els.nSlider.value = v;
-                els.totalStonesBadge.textContent = `計${v * 3}個`;
-            });
-            els.applyPresetBtn.addEventListener('click', applyPreset);
-
-            els.zoomSlider.addEventListener('input', () => applyZoom(els.zoomSlider.value));
-            document.querySelectorAll('.zoom-preset').forEach(btn => {
-                btn.addEventListener('click', () => applyZoom(btn.getAttribute('data-zoom')));
-            });
-
-            els.undoBtn.addEventListener('click', undo);
-            els.redoBtn.addEventListener('click', redo);
-            els.resetBtn.addEventListener('click', reset);
-            els.cancelSelectBtn.addEventListener('click', () => {
-                state.selectedPairStart = null;
-                state.hoverTargetStart = null;
-                render();
-            });
-
-            els.showSummaryManualBtn.addEventListener('click', () => {
-                renderSummary();
-                els.summarySection.classList.remove('hidden');
-                els.summarySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-            els.openSummaryBtn.addEventListener('click', () => {
-                renderSummary();
-                els.summarySection.classList.remove('hidden');
-                els.summarySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-            els.closeSummaryBtn.addEventListener('click', () => els.summarySection.classList.add('hidden'));
-            els.copySummaryBtn.addEventListener('click', copySummaryText);
-
-            els.addLeftBtn.addEventListener('click', () => {
-                state.board = ['.', '.', ...state.board];
-                state.initialBoard = ['.', '.', ...state.initialBoard];
-                if (state.selectedPairStart !== null) state.selectedPairStart += 2;
-                state.history = state.history.map(h => ({ ...h, board: ['.', '.', ...h.board] }));
-                state.future = state.future.map(f => ({ ...f, board: ['.', '.', ...f.board] }));
-                state.moveLogs = state.moveLogs.map(l => ({
-                    ...l,
-                    from: l.from + 2,
-                    to: l.to + 2,
-                    boardAfter: ['.', '.', ...l.boardAfter]
-                }));
-                render();
-            });
-
-            els.addRightBtn.addEventListener('click', () => {
-                state.board = [...state.board, '.', '.'];
-                state.initialBoard = [...state.initialBoard, '.', '.'];
-                state.history = state.history.map(h => ({ ...h, board: [...h.board, '.', '.'] }));
-                state.future = state.future.map(f => ({ ...f, board: [...f.board, '.', '.'] }));
-                state.moveLogs = state.moveLogs.map(l => ({
-                    ...l,
-                    boardAfter: [...l.boardAfter, '.', '.']
-                }));
-                render();
-            });
-
-            document.querySelectorAll('.brush-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    state.brush = btn.getAttribute('data-brush');
-                    document.querySelectorAll('.brush-btn').forEach(b => {
-                        b.classList.remove('border-stone-800', 'ring-2', 'ring-stone-200');
-                        b.classList.add('border-transparent');
-                    });
-                    btn.classList.remove('border-transparent');
-                    btn.classList.add('border-stone-800', 'ring-2', 'ring-stone-200');
-                });
-            });
-
-            els.clearBoardBtn.addEventListener('click', () => {
-                state.board = Array(state.board.length).fill('.');
-                render();
-                showToast('すべてのマスを空にしました');
-            });
-
-            els.saveBtn.addEventListener('click', saveCurrentState);
-            els.saveNameInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') saveCurrentState();
-            });
-
-            // 初期化
-            const initBoard = buildPresetBoard(3, 'alternating');
-            state.board = [...initBoard];
-            state.initialBoard = [...initBoard];
-            applyZoom(48);
-            render();
-            renderSaves();
-        })();
-    </script>
+          }
+          stonesEl.appendChild(dot);
+        });
+        row.appendChild(stonesEl);
+
+        if (moveInfo) {
+          const sz = moveInfo.size || state.moveSize;
+          const note = document.createElement("span");
+          note.className = "history-note";
+          note.textContent = `${moveInfo.from}〜${moveInfo.from + sz - 1} → ${moveInfo.to}〜${moveInfo.to + sz - 1}`;
+          row.appendChild(note);
+        }
+
+        return row;
+      };
+
+      wrap.appendChild(makeRow("初期", initialBoard, null, state.moves.length === 0));
+
+      state.moves.forEach((m, i) => {
+        const rowBoard = m.board ? m.board : (i + 1 < state.history.length ? state.history[i + 1] : state.board);
+        wrap.appendChild(makeRow(`${i + 1}手目`, rowBoard, m, i === state.moves.length - 1));
+      });
+
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function render() {
+      const boardEl = $("board");
+      boardEl.innerHTML = "";
+
+      const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
+
+      state.board.forEach((val, idx) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.onclick = () => onCellClick(idx);
+
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        if (val !== null) {
+          slot.classList.add("stone", defMap[val].cls);
+          slot.textContent = defMap[val].label;
+        }
+
+        if (state.selectedStart !== null && idx >= state.selectedStart && idx < state.selectedStart + state.moveSize) {
+          slot.classList.add("selected");
+        }
+
+        if (state.selectedStart !== null && val === null && canMoveTo(idx)) {
+          slot.classList.add("target-preview");
+        }
+
+        const idxEl = document.createElement("div");
+        idxEl.className = "cell-index";
+        idxEl.textContent = idx;
+
+        cell.appendChild(slot);
+        cell.appendChild(idxEl);
+        boardEl.appendChild(cell);
+      });
+
+      $("moveCount").textContent = state.moves.length;
+      $("undoBtn").disabled = state.history.length === 0;
+      $("redoBtn").disabled = state.redoStack.length === 0;
+      $("palette").classList.toggle("show", state.editMode);
+      $("editModeBtn").classList.toggle("active", state.editMode);
+
+      const cleared = !state.editMode && isGoalReached(state.board, state.numColors);
+      const badge = $("statusBadge");
+      if (state.editMode) {
+        badge.className = "badge";
+        badge.textContent = "配置モード中（クリックで変更）";
+        $("hintText").textContent = "配置し終わったらもう一度「配置モード」を押してプレイに戻ります。";
+      } else if (cleared) {
+        badge.className = "badge clear";
+        badge.textContent = "完成！";
+        $("hintText").textContent = "下のまとめから全手順をコピーできます。";
+      } else if (state.selectedStart !== null) {
+        badge.className = "badge";
+        badge.textContent = `${state.moveSize}個選択中`;
+        $("hintText").textContent = `連続する${state.moveSize}個の空きマスの「左端」をクリックして移動します。`;
+      } else {
+        badge.className = "badge";
+        badge.textContent = "石を選んでください";
+        $("hintText").textContent = `連続する${state.moveSize}個の石の「左端」をクリックしてください。`;
+      }
+
+      const summaryBox = $("summaryBox");
+      if (cleared && state.moves.length > 0) {
+        summaryBox.classList.add("show");
+        $("summaryText").value = buildSummary();
+      } else {
+        summaryBox.classList.remove("show");
+      }
+
+      renderHistory();
+    }
+
+    function getSaves() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function setSaves(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderSaves() {
+      const list = getSaves();
+      const wrap = $("saveList");
+      wrap.innerHTML = "";
+      if (list.length === 0) {
+        wrap.innerHTML = `<div style="font-size:0.85rem;color:var(--muted)">まだ保存データはありません。</div>`;
+        return;
+      }
+      list.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "save-item";
+        row.innerHTML = `
+          <div>
+            <strong>${item.name}</strong>
+            <span style="color:var(--muted);margin-left:8px">${item.numColors}色 / ${item.moveSize}個 / n=${item.n} / ${item.moves.length}手</span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button data-load="${idx}">読み込む</button>
+            <button class="danger" data-del="${idx}">削除</button>
+          </div>
+        `;
+        row.querySelector("[data-load]").onclick = () => {
+          state = {
+            ...state,
+            numColors: item.numColors,
+            moveSize: item.moveSize,
+            n: item.n,
+            startPattern: item.startPattern || "interleaved",
+            board: [...item.board],
+            history: item.history.map(b => [...b]),
+            redoStack: [],
+            moves: item.moves.map(m => ({ ...m })),
+            selectedStart: null,
+            editMode: false
+          };
+          $("numColors").value = state.numColors;
+          $("moveSize").value = state.moveSize;
+          $("nInput").value = state.n;
+          $("startPattern").value = state.startPattern;
+          renderPalette();
+          render();
+        };
+        row.querySelector("[data-del]").onclick = () => {
+          const next = getSaves();
+          next.splice(idx, 1);
+          setSaves(next);
+          renderSaves();
+        };
+        wrap.appendChild(row);
+      });
+    }
+
+    $("applyBtn").onclick = initGame;
+    $("numColors").onchange = initGame;
+    $("moveSize").onchange = initGame;
+
+    $("undoBtn").onclick = () => {
+      if (state.history.length === 0) return;
+      state.redoStack.push({
+        board: [...state.board],
+        move: state.moves.pop()
+      });
+      state.board = state.history.pop();
+      state.selectedStart = null;
+      render();
+    };
+
+    $("redoBtn").onclick = () => {
+      if (state.redoStack.length === 0) return;
+      const item = state.redoStack.pop();
+      state.history.push([...state.board]);
+      state.board = item.board;
+      state.moves.push(item.move);
+      state.selectedStart = null;
+      render();
+    };
+
+    $("resetBtn").onclick = initGame;
+
+    $("editModeBtn").onclick = () => {
+      state.editMode = !state.editMode;
+      state.selectedStart = null;
+      renderPalette();
+      render();
+    };
+
+    $("zoomRange").oninput = (e) => {
+      document.documentElement.style.setProperty("--stone-size", `${e.target.value}px`);
+    };
+
+    $("copySummaryBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($("summaryText").value);
+        $("copySummaryBtn").textContent = "コピーしました！";
+        setTimeout(() => ($("copySummaryBtn").textContent = "手順をコピー"), 1500);
+      } catch {
+        $("summaryText").select();
+        document.execCommand("copy");
+      }
+    };
+
+    $("saveBtn").onclick = () => {
+      const name = $("saveName").value.trim() || `${state.numColors}色 ${state.moveSize}個 n=${state.n} (${state.moves.length}手)`;
+      const list = getSaves();
+      list.unshift({
+        name,
+        numColors: state.numColors,
+        moveSize: state.moveSize,
+        n: state.n,
+        startPattern: state.startPattern,
+        board: [...state.board],
+        history: state.history.map(b => [...b]),
+        moves: state.moves.map(m => ({ ...m }))
+      });
+      setSaves(list);
+      $("saveName").value = "";
+      renderSaves();
+    };
+
+    initGame();
+    renderSaves();
+  </script>
 </body>
 </html>
