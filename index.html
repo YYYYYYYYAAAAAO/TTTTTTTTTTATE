@@ -162,7 +162,7 @@
 
     .board {
       display: inline-flex;
-      gap: 8px;
+      gap: 6px;
       align-items: flex-end;
       min-height: calc(var(--stone-size) + 28px);
     }
@@ -171,13 +171,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
       user-select: none;
     }
 
     .cell-index {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: #94a3b8;
       font-weight: 600;
     }
@@ -192,18 +192,19 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: calc(var(--stone-size) * 0.38);
+      font-size: max(10px, calc(var(--stone-size) * 0.44));
+      line-height: 1;
       color: #fff;
       transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
     }
 
     .slot.stone {
-      border: 2px solid rgba(0, 0, 0, 0.12);
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.14);
+      border: 2px solid rgba(0, 0, 0, 0.15);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.14);
     }
 
     .slot.selected {
-      transform: translateY(-10px);
+      transform: translateY(-8px);
       outline: 3px solid #0f172a;
       outline-offset: 2px;
     }
@@ -213,12 +214,19 @@
       background: #dbeafe;
     }
 
-    /* 石の色（盤面・履歴・パレット共通で確実に反映） */
+    /* 石の色（盤面・履歴・パレット共通） */
     .c-R { background: #ef4444 !important; color: #ffffff !important; }
     .c-B { background: #3b82f6 !important; color: #ffffff !important; }
     .c-Y { background: #facc15 !important; color: #1e293b !important; }
     .c-G { background: #22c55e !important; color: #ffffff !important; }
     .c-P { background: #a855f7 !important; color: #ffffff !important; }
+
+    /* 記号モード（○・×・△・□・★）用スタイル */
+    .symbol-stone {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #334155 !important;
+    }
 
     /* 配置パレット */
     .palette {
@@ -240,8 +248,8 @@
       height: 32px;
       padding: 0;
       border-radius: 50%;
-      border: 2px solid rgba(0,0,0,0.12);
-      font-size: 0.78rem;
+      border: 2px solid rgba(0,0,0,0.15);
+      font-size: 0.85rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -273,7 +281,7 @@
       resize: vertical;
     }
 
-    /* 縦の履歴ログ（色付きで見やすく） */
+    /* 縦の履歴ログ */
     .section-head {
       display: flex;
       justify-content: space-between;
@@ -345,7 +353,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.76rem;
       font-weight: 800;
       flex-shrink: 0;
     }
@@ -399,19 +407,19 @@
   <div class="container">
     <div class="header">
       <h1>テイトの飛び石 カスタム</h1>
-      <p>同じ色同士をまとめて、<strong>すべての石の間にすきまがない状態</strong>にすれば完成です。</p>
+      <p>同じ種類同士をまとめて、<strong>すべての石の間にすきまがない状態</strong>にすれば完成です。</p>
     </div>
 
     <!-- 操作パネル -->
     <div class="card">
       <div class="toolbar">
         <div class="field">
-          <label for="numColors">色の数</label>
+          <label for="numColors">種類数</label>
           <select id="numColors">
-            <option value="2">2色</option>
-            <option value="3" selected>3色</option>
-            <option value="4">4色</option>
-            <option value="5">5色</option>
+            <option value="2">2種類</option>
+            <option value="3" selected>3種類</option>
+            <option value="4">4種類</option>
+            <option value="5">5種類</option>
           </select>
         </div>
 
@@ -438,6 +446,14 @@
           </select>
         </div>
 
+        <div class="field">
+          <label for="displayMode">表示</label>
+          <select id="displayMode">
+            <option value="color" selected>色（赤・青・黄…）</option>
+            <option value="symbol">記号（○・×・△・□・★）</option>
+          </select>
+        </div>
+
         <button id="applyBtn" class="primary">盤面を作成</button>
       </div>
 
@@ -451,12 +467,12 @@
 
         <div class="field" style="margin-left:8px">
           <label for="zoomRange">石のサイズ</label>
-          <input id="zoomRange" type="range" min="28" max="64" value="46" />
+          <input id="zoomRange" type="range" min="18" max="64" value="46" />
         </div>
       </div>
 
       <div id="palette" class="palette">
-        <span style="font-size:0.84rem;color:var(--muted);font-weight:600">置く色：</span>
+        <span style="font-size:0.84rem;color:var(--muted);font-weight:600">置く石：</span>
         <div id="paletteButtons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
       </div>
     </div>
@@ -499,7 +515,7 @@
         <h2>保存・読み込み</h2>
       </div>
       <div class="save-row-form">
-        <input id="saveName" type="text" placeholder="名前をつけて保存（例：3色 2個 n=4 途中）" style="flex:1;min-width:200px" />
+        <input id="saveName" type="text" placeholder="名前をつけて保存（例：3種類 2個 n=4 途中）" style="flex:1;min-width:200px" />
         <button id="saveBtn" class="primary">保存する</button>
       </div>
       <div id="saveList" class="save-list"></div>
@@ -508,11 +524,11 @@
 
   <script>
     const COLOR_DEFS = [
-      { key: "R", label: "赤", cls: "c-R" },
-      { key: "B", label: "青", cls: "c-B" },
-      { key: "Y", label: "黄", cls: "c-Y" },
-      { key: "G", label: "緑", cls: "c-G" },
-      { key: "P", label: "紫", cls: "c-P" }
+      { key: "R", label: "赤", symbol: "○", cls: "c-R" },
+      { key: "B", label: "青", symbol: "×", cls: "c-B" },
+      { key: "Y", label: "黄", symbol: "△", cls: "c-Y" },
+      { key: "G", label: "緑", symbol: "□", cls: "c-G" },
+      { key: "P", label: "紫", symbol: "★", cls: "c-P" }
     ];
 
     const STORAGE_KEY = "tait_custom_saves_v1";
@@ -522,6 +538,7 @@
       moveSize: 2,
       n: 3,
       startPattern: "interleaved",
+      displayMode: "color",
       board: [],
       selectedStart: null,
       history: [],
@@ -535,6 +552,17 @@
 
     function activeColors() {
       return COLOR_DEFS.slice(0, state.numColors);
+    }
+
+    function applyStoneStyle(el, def) {
+      el.classList.add("stone");
+      if (state.displayMode === "symbol") {
+        el.classList.add("symbol-stone");
+        el.textContent = def.symbol;
+      } else {
+        el.classList.add(def.cls);
+        el.textContent = def.label;
+      }
     }
 
     function createInitialBoard(numColors, n, moveSize, pattern) {
@@ -553,10 +581,14 @@
     }
 
     function boardToString(arr) {
+      const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
+      if (state.displayMode === "symbol") {
+        return arr.map(x => x === null ? "＿" : (defMap[x]?.symbol || x)).join("");
+      }
       return arr.map(x => x === null ? "_" : x).join("");
     }
 
-    // 厳密な完成判定：すきまなし＆同色がかたまり
+    // 厳密な完成判定：すきまなし＆同種がかたまり
     function isGoalReached(board, numColors) {
       const firstStone = board.findIndex(x => x !== null);
       if (firstStone === -1) return false;
@@ -574,7 +606,7 @@
         if (board[i] === null) return false;
       }
 
-      // 色のかたまりチェック
+      // かたまりチェック
       const seen = new Set();
       let prev = null;
       for (let i = firstStone; i <= lastStone; i++) {
@@ -597,6 +629,7 @@
       $("nInput").value = nVal;
       state.n = nVal;
       state.startPattern = $("startPattern").value;
+      state.displayMode = $("displayMode").value;
 
       state.board = createInitialBoard(state.numColors, state.n, state.moveSize, state.startPattern);
       state.selectedStart = null;
@@ -710,8 +743,14 @@
       wrap.innerHTML = "";
       activeColors().forEach(c => {
         const btn = document.createElement("button");
-        btn.className = `swatch ${c.cls} ${state.brush === c.key ? "active" : ""}`;
-        btn.textContent = c.label;
+        btn.className = `swatch ${state.brush === c.key ? "active" : ""}`;
+        if (state.displayMode === "symbol") {
+          btn.classList.add("symbol-stone");
+          btn.textContent = c.symbol;
+        } else {
+          btn.classList.add(c.cls);
+          btn.textContent = c.label;
+        }
         btn.onclick = () => {
           state.brush = c.key;
           renderPalette();
@@ -729,16 +768,21 @@
     }
 
     function buildSummary() {
+      const defMap = Object.fromEntries(COLOR_DEFS.map(c => [c.key, c]));
       const lines = [];
       lines.push(`【テイトの飛び石 手順まとめ】`);
-      lines.push(`設定: ${state.numColors}色 / 動かす個数 ${state.moveSize}個 / n=${state.n}`);
+      lines.push(`設定: ${state.numColors}種類 / 動かす個数 ${state.moveSize}個 / n=${state.n} / 表示:${state.displayMode === "symbol" ? "記号" : "色"}`);
       lines.push(`手数: ${state.moves.length}手`);
       lines.push(`--------------------------------`);
-      const initialStr = state.history.length > 0 ? boardToString(state.history[0]) : boardToString(state.board);
-      lines.push(`初期: ${initialStr}`);
+      const initialBoard = state.history.length > 0 ? state.history[0] : state.board;
+      lines.push(`初期: ${boardToString(initialBoard)}`);
       state.moves.forEach((m, i) => {
         const sz = m.size || state.moveSize;
-        lines.push(`${i + 1}手目: [${m.from}..${m.from + sz - 1}] (${m.stones}) → [${m.to}..${m.to + sz - 1}]  | ${m.after}`);
+        const stonesText = state.displayMode === "symbol"
+          ? [...m.stones].map(k => defMap[k]?.symbol || k).join("")
+          : m.stones;
+        const afterStr = m.board ? boardToString(m.board) : m.after;
+        lines.push(`${i + 1}手目: [${m.from}..${m.from + sz - 1}] (${stonesText}) → [${m.to}..${m.to + sz - 1}]  | ${afterStr}`);
       });
       return lines.join("\n");
     }
@@ -765,8 +809,7 @@
           const dot = document.createElement("div");
           dot.className = "mini-slot";
           if (val !== null && defMap[val]) {
-            dot.classList.add("stone", defMap[val].cls);
-            dot.textContent = defMap[val].label;
+            applyStoneStyle(dot, defMap[val]);
           }
           if (moveInfo) {
             const sz = moveInfo.size || state.moveSize;
@@ -815,8 +858,7 @@
         const slot = document.createElement("div");
         slot.className = "slot";
         if (val !== null && defMap[val]) {
-          slot.classList.add("stone", defMap[val].cls);
-          slot.textContent = defMap[val].label;
+          applyStoneStyle(slot, defMap[val]);
         }
 
         if (state.selectedStart !== null && idx >= state.selectedStart && idx < state.selectedStart + state.moveSize) {
@@ -899,7 +941,7 @@
         row.innerHTML = `
           <div>
             <strong>${item.name}</strong>
-            <span style="color:var(--muted);margin-left:8px">${item.numColors}色 / ${item.moveSize}個 / n=${item.n} / ${item.moves.length}手</span>
+            <span style="color:var(--muted);margin-left:8px">${item.numColors}種類 / ${item.moveSize}個 / n=${item.n} / ${item.moves.length}手</span>
           </div>
           <div style="display:flex;gap:6px">
             <button data-load="${idx}">読み込む</button>
@@ -913,6 +955,7 @@
             moveSize: item.moveSize,
             n: item.n,
             startPattern: item.startPattern || "interleaved",
+            displayMode: item.displayMode || "color",
             board: [...item.board],
             history: item.history.map(b => [...b]),
             redoStack: [],
@@ -924,6 +967,7 @@
           $("moveSize").value = state.moveSize;
           $("nInput").value = state.n;
           $("startPattern").value = state.startPattern;
+          $("displayMode").value = state.displayMode;
           renderPalette();
           render();
         };
@@ -940,6 +984,11 @@
     $("applyBtn").onclick = initGame;
     $("numColors").onchange = initGame;
     $("moveSize").onchange = initGame;
+    $("displayMode").onchange = () => {
+      state.displayMode = $("displayMode").value;
+      renderPalette();
+      render();
+    };
     $("addLeftBtn").onclick = addEmptyLeft;
     $("addRightBtn").onclick = addEmptyRight;
 
@@ -989,7 +1038,7 @@
     };
 
     $("saveBtn").onclick = () => {
-      const name = $("saveName").value.trim() || `${state.numColors}色 ${state.moveSize}個 n=${state.n} (${state.moves.length}手)`;
+      const name = $("saveName").value.trim() || `${state.numColors}種類 ${state.moveSize}個 n=${state.n} (${state.moves.length}手)`;
       const list = getSaves();
       list.unshift({
         name,
@@ -997,6 +1046,7 @@
         moveSize: state.moveSize,
         n: state.n,
         startPattern: state.startPattern,
+        displayMode: state.displayMode,
         board: [...state.board],
         history: state.history.map(b => [...b]),
         moves: state.moves.map(m => ({ ...m }))
